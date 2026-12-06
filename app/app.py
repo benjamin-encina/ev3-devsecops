@@ -1,3 +1,4 @@
+import re
 import sqlite3
 
 from flask import Flask, jsonify, request
@@ -22,12 +23,19 @@ def init_db():
 def get_user_info(username):
     conn = sqlite3.connect(DB)
     cursor = conn.cursor()
-    # VULNERABILIDAD: inyeccion SQL
-    query = f"SELECT * FROM users WHERE username = '{username}'"
-    cursor.execute(query)
+    # CORRECCION: consulta parametrizada y sin la columna password
+    cursor.execute("SELECT id, username, email FROM users WHERE username = ?", (username,))
     result = cursor.fetchall()
     conn.close()
     return result
+
+
+@app.after_request
+def cabeceras(r):
+    r.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'; form-action 'self'"
+    r.headers["X-Frame-Options"] = "DENY"
+    r.headers["X-Content-Type-Options"] = "nosniff"
+    return r
 
 
 @app.route("/")
@@ -37,9 +45,12 @@ def index():
 
 @app.route("/user")
 def user():
-    return jsonify(get_user_info(request.args.get("username", "")))
+    username = request.args.get("username", "")
+    if not re.fullmatch(r"[A-Za-z0-9_]{1,30}", username):
+        return jsonify(error="usuario no valido"), 400
+    return jsonify(get_user_info(username))
 
 
 init_db()
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000)
+    app.run(host="0.0.0.0", port=5000)  # nosec B104: necesario dentro del contenedor
