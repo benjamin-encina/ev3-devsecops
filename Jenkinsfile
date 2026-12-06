@@ -1,5 +1,6 @@
 pipeline {
   agent any
+  options { disableConcurrentBuilds() }
   stages {
     stage('Construccion') {
       steps { sh 'docker build -t miapp:${BUILD_NUMBER} app' }
