@@ -1,0 +1,21 @@
+services:
+  jenkins:
+    build: ./jenkins
+    container_name: jenkins
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+  prometheus:
+    image: prom/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+  grafana:
+    image: grafana/grafana
+    ports: ["127.0.0.1:3000:3000"]
+volumes:
+  jenkins_home:
+networks:
+  default:
+    name: devsecops
